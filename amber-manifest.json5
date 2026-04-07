@@ -1,0 +1,38 @@
+{
+  manifest_version: "0.1.0",
+
+  // Secrets and options supplied by AgentBeats at deploy time
+  config_schema: {
+    type: "object",
+    properties: {
+      openai_api_key: { type: "string", secret: true },
+    },
+    required: ["openai_api_key"],
+    additionalProperties: false,
+  },
+
+  slots: {
+    proxy: { kind: "a2a", optional: true },
+  },
+
+  program: {
+    image: "ghcr.io/timm-aa/fieldworkarena-purple:latest",
+    entrypoint: "uv run fwa-purple --host 0.0.0.0 --port 9009",
+
+    env: {
+      OPENAI_API_KEY: "${config.openai_api_key}",
+      OPENAI_MODEL: "gpt-4o-mini",
+      PORT: "9009",
+    },
+
+    network: {
+      endpoints: [{ name: "a2a_endpoint", port: 9009 }],
+    },
+  },
+
+  provides: {
+    a2a: { kind: "a2a", endpoint: "a2a_endpoint" },
+  },
+
+  exports: { a2a: "a2a" },
+}

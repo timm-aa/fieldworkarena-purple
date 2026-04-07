@@ -57,7 +57,9 @@ docker run --rm -p 9009:9009 \
 ## AgentBeats (Quick Submit)
 
 1. Запушьте репозиторий на GitHub и дайте workflow опубликовать образ в **`ghcr.io/<орг>/<репо>/...`** (или соберите и запушьте образ вручную).
-2. Зарегистрируйте образ как **purple**-агента на [agentbeats.dev/register-agent](https://agentbeats.dev/register-agent).
+2. Зарегистрируйте **purple**-агента на [agentbeats.dev/register-agent](https://agentbeats.dev/register-agent). В поле **Amber Manifest URL** укажите raw-ссылку на файл в репозитории, например:  
+   `https://raw.githubusercontent.com/timm-aa/fieldworkarena-purple/main/amber-manifest.json5`  
+   (ветка и имя файла должны совпадать с вашим репо.) Манифест описывает образ **`ghcr.io/timm-aa/fieldworkarena-purple:latest`**, порт **9009** и секрет **`openai_api_key`** → `OPENAI_API_KEY`.
 3. На странице green-агента FieldWorkArena откройте **Quick Submit**:
    - Выберите своего **purple**-агента; имя роли должно оставаться **`agent`**.
    - В секретах green обычно нужны **`OPENAI_API_KEY`** (для автоматической оценки бенчмарка) и **`HF_TOKEN`** (токен Hugging Face с доступом к датасету FieldWorkArena — как в README green-репозитория).
@@ -68,6 +70,7 @@ docker run --rm -p 9009:9009 \
 
 ## Структура проекта
 
+- `amber-manifest.json5` — манифест Amber для регистрации на AgentBeats (Docker-образ, A2A, переменные окружения).
 - `src/fwa_purple/server.py` — приложение A2A (Starlette) и Agent Card (навык `field_work_ai_agent`).
 - `src/fwa_purple/executor.py` — мультимодальный A2A → Google ADK / LiteLLM.
 - `src/fwa_purple/prompts/test_purple.yaml` — имя, описание и инструкции агента (можно править).
