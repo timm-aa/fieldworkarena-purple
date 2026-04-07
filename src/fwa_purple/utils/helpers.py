@@ -1,0 +1,51 @@
+import os
+from pathlib import Path
+from typing import Any
+
+from google.adk.models.lite_llm import LiteLlm
+import yaml
+
+
+def get_litellm_model(llm_name: str = "openai", model_name: str | None = None) -> LiteLlm:
+    """LiteLLM model for the purple agent.
+
+    Uses ``OPENAI_MODEL`` (default ``gpt-4o-mini``) when ``model_name`` is omitted.
+    Set e.g. ``OPENAI_MODEL=gpt-4o`` to switch models without code changes.
+    """
+    try:
+        resolved_name = model_name or os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+        api_key = os.getenv("OPENAI_API_KEY", "")
+        if llm_name == "openai":
+            llm = "openai/" + resolved_name
+            return LiteLlm(
+                model=llm,
+                api_key=api_key,
+            )
+        raise ValueError(f"Unsupported llm_name: {llm_name}")
+    except Exception as e:
+        raise RuntimeError(f"Failed to initialize LiteLlm: {e}") from e
+
+
+_DEFAULT_TEST_PURPLE: dict[str, Any] = {
+    "name": "test_purple",
+    "description": "FieldWorkArena purple agent: documents, images, and video frames.",
+    "instructions": (
+        "You analyze field-work tasks from text, PDFs, images, and video frames. "
+        "Answer in the requested format (text or JSON). Do not add meta commentary. "
+        "If you cannot answer, say you don't know."
+    ),
+}
+
+
+def load_yaml_config(config_name: str) -> dict[str, Any]:
+    """Load configuration from YAML in package `prompts/` (falls back if file missing in wheel)."""
+    config_path = Path(__file__).resolve().parent.parent / "prompts" / f"{config_name}.yaml"
+    if config_path.exists():
+        with open(config_path, encoding="utf-8") as file:
+            config = yaml.safe_load(file)
+        if not isinstance(config, dict):
+            raise ValueError(f"Config file must contain a dictionary, got {type(config).__name__}")
+        return config
+    if config_name == "test_purple":
+        return dict(_DEFAULT_TEST_PURPLE)
+    raise FileNotFoundError(f"Config file not found: {config_path}")
