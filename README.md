@@ -37,6 +37,28 @@ docker run --rm -p 9009:9009 \
 
 В зависимостях используется **`opencv-python-headless`**, чтобы в минимальном образе не требовалась системная библиотека `libGL` (иначе контейнер падает при `import cv2`).
 
+## Локальный прогон задач (датасет + purple без Green)
+
+Скрипт подтягивает **описания задач** из репозитория [FieldWorkArena-GreenAgent](https://github.com/ast-fri/FieldWorkArena-GreenAgent) (JSON в `benchmark/tasks/group2/`) и **файлы** из [Fujitsu/FieldWorkArena_Dataset](https://huggingface.co/datasets/Fujitsu/FieldWorkArena_Dataset) через `huggingface_hub`.
+
+Требуется **`HF_TOKEN`** (или принятие условий на HF и `huggingface-cli login`) для gated-датасета. Альтернатива: распаковать датасет локально и передать **`--hf-data-root`** на корень с подпапками `data/movie`, `data/image`, `data/document`.
+
+```bash
+# Только препроцессинг (без вызова LLM): одна factory-задача
+export HF_TOKEN=hf_...
+uv run fwa-local-benchmark --target factory --limit 1 --dry-run
+
+# Полный factory-набор (79 задач), ответы в JSONL
+export OPENAI_API_KEY=sk-...
+export HF_TOKEN=hf_...
+uv run fwa-local-benchmark --target factory --output-jsonl /tmp/fwa_factory.jsonl
+
+# Локальная копия датасета вместо HF (корень с папкой data/)
+uv run fwa-local-benchmark --target factory --limit 1 --dry-run --hf-data-root /path/to/FieldWorkArena_Dataset
+```
+
+Кэш метаданных: `.cache/fwa_benchmark/` (список id из `all_task_ids.toml`, JSON задач).
+
 ## Проверка с FieldWorkArena-GreenAgent
 
 1. Клонируйте [FieldWorkArena-GreenAgent](https://github.com/ast-fri/FieldWorkArena-GreenAgent) и настройте `HF_TOKEN` и доступ к датасету по их README.

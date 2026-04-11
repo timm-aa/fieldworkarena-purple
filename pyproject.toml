@@ -21,10 +21,12 @@ dependencies = [
     "pillow>=12.0",
     "opencv-python-headless>=4.12",
     "pyyaml>=6.0",
+    "huggingface-hub>=0.26",
 ]
 
 [project.scripts]
 fwa-purple = "fwa_purple.server:main"
+fwa-local-benchmark = "fwa_purple.run_local_benchmark:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/fwa_purple"]
