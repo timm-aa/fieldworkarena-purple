@@ -35,6 +35,8 @@ docker run --rm -p 9009:9009 \
 
 Контейнер по умолчанию слушает порт **9009**; можно переопределить через `-e PORT=...` и согласованный `-p`.
 
+В зависимостях используется **`opencv-python-headless`**, чтобы в минимальном образе не требовалась системная библиотека `libGL` (иначе контейнер падает при `import cv2`).
+
 ## Проверка с FieldWorkArena-GreenAgent
 
 1. Клонируйте [FieldWorkArena-GreenAgent](https://github.com/ast-fri/FieldWorkArena-GreenAgent) и настройте `HF_TOKEN` и доступ к датасету по их README.
