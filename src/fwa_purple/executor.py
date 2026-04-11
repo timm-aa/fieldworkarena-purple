@@ -8,6 +8,7 @@ import io
 import logging
 import os
 import tempfile
+import uuid
 
 from a2a.server.agent_execution import AgentExecutor, RequestContext
 from a2a.server.events import EventQueue
@@ -37,7 +38,7 @@ from PIL import Image
 from pydantic import ConfigDict
 from pypdf import PdfReader
 
-from fwa_purple.response_normalize import normalize_final_answer
+from fwa_purple.response_normalize import infer_output_mode, needs_repair, normalize_for_mode
 
 logger = logging.getLogger(__name__)
 
@@ -80,10 +81,12 @@ class PurpleExecutor(AgentExecutor):
     async def _process_request(
         self,
         new_message: types.Content,
+        task_text: str,
         session_id: str,
         task_updater: TaskUpdater,
     ):
         await self._upsert_session(session_id=session_id)
+        output_mode = infer_output_mode(task_text)
 
         response_text = ""
         async for event in self._run_agent(
@@ -99,12 +102,58 @@ class PurpleExecutor(AgentExecutor):
                         pass
                 break
 
-        response_text = normalize_final_answer(response_text)
+        response_text = normalize_for_mode(response_text, output_mode)
+        if needs_repair(response_text, output_mode):
+            repaired = await self._repair_response(task_text, response_text, output_mode, task_updater)
+            if repaired:
+                response_text = normalize_for_mode(repaired, output_mode)
 
         await task_updater.add_artifact(
             [Part(root=TextPart(text=response_text))],
         )
         await task_updater.complete()
+
+    async def _repair_response(
+        self,
+        task_text: str,
+        draft_text: str,
+        output_mode: str,
+        task_updater: TaskUpdater,
+    ) -> str:
+        """Run a lightweight second pass only when the first answer is misformatted."""
+        if output_mode == "json":
+            repair_instruction = (
+                "Reformat the draft into exactly one valid JSON object or array. "
+                "Return only JSON, with no markdown fences or commentary."
+            )
+        elif output_mode == "number":
+            repair_instruction = (
+                "Return only the single numeric answer from the draft. "
+                "No words, units, punctuation, or explanation."
+            )
+        else:
+            return draft_text
+
+        repair_prompt = (
+            f"{repair_instruction}\n\n"
+            f"Original task:\n{task_text}\n\n"
+            f"Draft answer:\n{draft_text}"
+        )
+        repair_session_id = f"repair-{uuid.uuid4().hex}"
+        await self._upsert_session(session_id=repair_session_id)
+
+        repaired_text = ""
+        async for event in self._run_agent(
+            session_id=repair_session_id,
+            new_message=types.UserContent(parts=[types.Part(text=repair_prompt)]),
+            task_updater=task_updater,
+        ):
+            if event.is_final_response() and event.content and event.content.parts:
+                for part in event.content.parts:
+                    if hasattr(part, "text") and part.text:
+                        repaired_text += part.text + "\n"
+                break
+        return repaired_text or draft_text
 
     async def execute(
         self,
@@ -131,8 +180,12 @@ class PurpleExecutor(AgentExecutor):
         logger.info("====================================================")
         logger.info("[Agent] Processing task %s for user %s", task.id, user_id)
         logger.info("====================================================")
+        task_text = extract_task_text(context.message.parts)
+        agent_parts = convert_a2a_parts_to_agent_input(context.message.parts)
+        agent_parts.append(build_output_contract(task_text))
         await self._process_request(
-            types.UserContent(parts=convert_a2a_parts_to_agent_input(context.message.parts)),
+            types.UserContent(parts=agent_parts),
+            task_text,
             task.context_id,
             updater,
         )
@@ -158,6 +211,37 @@ def convert_a2a_parts_to_agent_input(parts: list[Part]) -> list[types.Part]:
         else:
             result.append(converted)
     return result
+
+
+def extract_task_text(parts: list[Part]) -> str:
+    """Extract the human task text for output-mode routing and repair prompts."""
+    texts: list[str] = []
+    for part in parts:
+        unwrapped = part.root
+        if isinstance(unwrapped, TextPart) and unwrapped.text:
+            texts.append(unwrapped.text)
+    return "\n".join(texts).strip()
+
+
+def build_output_contract(task_text: str) -> types.Part:
+    """Add a compact format contract tuned to the inferred benchmark output mode."""
+    output_mode = infer_output_mode(task_text)
+    if output_mode == "json":
+        text = (
+            "Output contract: return exactly one valid JSON object or array. "
+            "No markdown fences, no commentary, no surrounding text."
+        )
+    elif output_mode == "number":
+        text = (
+            "Output contract: return exactly one numeric literal only. "
+            "No words, units, commas, or explanation unless explicitly requested."
+        )
+    else:
+        text = (
+            "Output contract: return only the final short answer text. "
+            "No preamble, no explanation, no extra sentence."
+        )
+    return types.Part(text=text)
 
 
 def convert_a2a_part_to_agent_input(part: Part) -> types.Part | list[types.Part]:

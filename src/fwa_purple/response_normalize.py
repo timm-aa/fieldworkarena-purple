@@ -1,9 +1,12 @@
-"""Normalize model text before returning to the benchmark (improves json_match scoring)."""
+"""Normalize model text before returning to the benchmark."""
 
 from __future__ import annotations
 
 import json
 import re
+from typing import Literal
+
+OutputMode = Literal["json", "number", "text"]
 
 
 def _extract_balanced_json(text: str) -> str | None:
@@ -45,12 +48,49 @@ def _extract_balanced_json(text: str) -> str | None:
     return None
 
 
-def normalize_final_answer(text: str) -> str:
-    """Strip markdown fences or preamble; avoid rewriting JSON the model already got right.
+def _strip_common_prefixes(text: str) -> str:
+    out = text.strip()
+    patterns = (
+        r"^(?:answer|final answer|result|output)\s*:\s*",
+        r"^(?:the answer is|it is)\s+",
+    )
+    changed = True
+    while changed:
+        changed = False
+        for pattern in patterns:
+            updated = re.sub(pattern, "", out, flags=re.IGNORECASE)
+            if updated != out:
+                out = updated.strip()
+                changed = True
+    return out
 
-    Some benchmarks compare strings or are sensitive to spacing / key formatting. We only
-    ``json.dumps`` when we had to unwrap fences or cut JSON out of surrounding prose.
-    """
+
+def infer_output_mode(task_text: str) -> OutputMode:
+    """Infer the most likely benchmark output mode from the task text."""
+    lowered = task_text.lower()
+    if "json" in lowered:
+        return "json"
+    if re.search(r"\b(valid )?(json object|json array|object|array)\b", lowered):
+        return "json"
+    if re.search(r"\breturn only (the )?(number|numeric answer)\b", lowered):
+        return "number"
+    if re.search(r"\banswer with only (the )?number\b", lowered):
+        return "number"
+    if re.search(r"\bsingle number\b", lowered):
+        return "number"
+    if re.search(r"\bnumeric(?:al)? answer\b", lowered):
+        return "number"
+    if re.search(r"\bhow many\b", lowered) and "json" not in lowered:
+        return "number"
+    if re.search(r"\bcount\b", lowered) and "json" not in lowered:
+        return "number"
+    if re.search(r"\btotal number\b", lowered):
+        return "number"
+    return "text"
+
+
+def normalize_json_answer(text: str) -> str:
+    """Strip markdown fences or preamble; avoid rewriting JSON the model already got right."""
     if not text:
         return text
     out = text.strip()
@@ -80,3 +120,55 @@ def normalize_final_answer(text: str) -> str:
         return out
 
     return out
+
+
+def normalize_number_answer(text: str) -> str:
+    """Return a single numeric literal when the task expects one."""
+    if not text:
+        return text
+    out = _strip_common_prefixes(text)
+    out = out.strip().strip("`").strip()
+    out = out.replace(",", "")
+    match = re.search(r"[-+]?\d+(?:\.\d+)?", out)
+    return match.group(0) if match else out.strip()
+
+
+def normalize_text_answer(text: str) -> str:
+    """Trim short-answer noise for fuzzy-style tasks."""
+    if not text:
+        return text
+    out = _strip_common_prefixes(text)
+    out = out.strip()
+    if "\n" in out:
+        lines = [line.strip() for line in out.splitlines() if line.strip()]
+        if lines:
+            out = lines[0]
+    out = out.strip().strip("`").strip()
+    if len(out.split()) <= 5:
+        out = out.strip("\"' ")
+        out = re.sub(r"[.。]\s*$", "", out)
+    return out.strip()
+
+
+def normalize_for_mode(text: str, output_mode: OutputMode) -> str:
+    if output_mode == "json":
+        return normalize_json_answer(text)
+    if output_mode == "number":
+        return normalize_number_answer(text)
+    return normalize_text_answer(text)
+
+
+def needs_repair(text: str, output_mode: OutputMode) -> bool:
+    """Return whether a lightweight repair pass is worth attempting."""
+    cleaned = text.strip()
+    if not cleaned:
+        return True
+    if output_mode == "json":
+        try:
+            json.loads(cleaned)
+            return False
+        except json.JSONDecodeError:
+            return True
+    if output_mode == "number":
+        return re.fullmatch(r"[-+]?\d+(?:\.\d+)?", cleaned) is None
+    return False
