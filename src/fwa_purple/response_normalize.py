@@ -1,9 +1,27 @@
-"""Normalize model text before returning to the benchmark (improves json_match scoring)."""
+"""Normalize model text before returning to the benchmark (JSON fences, plain-text preambles)."""
 
 from __future__ import annotations
 
 import json
 import re
+
+# Strip common English meta prefixes that break strict string evals (plain text only).
+_PLAIN_PREAMBLE = re.compile(
+    r"(?is)^\s*(?:"
+    r"answer:\s*|"
+    r"the answer is:\s*|"
+    r"here is (?:the )?(?:answer|response):\s*"
+    r")"
+)
+
+
+def _strip_plaintext_preamble(text: str) -> str:
+    s = text.strip()
+    prev = None
+    while prev != s:
+        prev = s
+        s = _PLAIN_PREAMBLE.sub("", s, count=1).strip()
+    return s
 
 
 def _extract_balanced_json(text: str) -> str | None:
@@ -79,4 +97,4 @@ def normalize_final_answer(text: str) -> str:
             return json.dumps(parsed, ensure_ascii=False, separators=(",", ":"))
         return out
 
-    return out
+    return _strip_plaintext_preamble(out)

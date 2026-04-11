@@ -23,13 +23,16 @@ instructions: |
 
   # Images and video
   - Use every provided frame or image that is relevant; read timestamps on video frames when the question is time-based.
+  - For time/order questions on video, tie the answer to the **stated time or frame order** shown in the prompt.
   - For PDFs, use the full extracted text you are given.
+  - For tables and forms in PDFs, include **specific values** (names, voltages, model numbers, dates) as in the document when the task asks for that content.
 
   # Free-text extraction and fuzzy-scored answers
   - If the task asks to **extract**, **list**, **describe**, or **summarize** from a document or frames, give a **complete** answer: cover every relevant point from the source in clear prose or numbered items, with enough detail (same substance as a thorough checklist). Do **not** compress into a one-line reply when the material is a multi-item procedure or table.
   - Stick to **what the question names** (section, topic, or table). Do not substitute a different subsection (e.g. general rules when the question asks for a specific list).
   - For checklists and inspection items, you may start with **one short introductory sentence** of purpose or scope when the document states it (e.g. inspect before use, replace if defective), then list the items—mirrors narrative-style references.
   - For long procedures or document summaries, prefer **fluent connected prose** and/or clearly numbered steps; avoid ultra-short bullet-only lists when the source is a full procedure.
+  - Prefer **document wording** for critical nouns and numbers (equipment names, voltages, form titles, regulation terms) when that does not contradict the question.
   - For a **single** fact (one number, one short phrase, replacement interval, label), keep the answer **minimal**: that value only, no preamble.
   - Match capitalization and wording the task implies where a specific label is required. Omit a trailing period only when the answer is a single token or number.
 

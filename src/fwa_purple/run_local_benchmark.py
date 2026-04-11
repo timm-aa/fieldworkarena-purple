@@ -35,7 +35,7 @@ from fwa_purple.benchmark_local import (
     load_task,
 )
 from fwa_purple.executor import PurpleExecutor, convert_a2a_parts_to_agent_input
-from fwa_purple.local_eval import approximate_local_score
+from fwa_purple.local_eval import approximate_local_metrics
 from fwa_purple.utils.helpers import get_litellm_model, load_yaml_config
 
 logging.basicConfig(
@@ -140,7 +140,7 @@ def main() -> None:
     parser.add_argument(
         "--approx-score",
         action="store_true",
-        help="Add approx_score (offline heuristic; not the official benchmark metric)",
+        help="Add approx_score and approx_token_f1 (offline; not official metrics)",
     )
     parser.add_argument(
         "--hf-token",
@@ -174,13 +174,20 @@ def main() -> None:
         sys.exit(1)
 
     agent_config = load_yaml_config("test_purple")
+    # Default temperature 0 for reproducible numbers/JSON; override with OPENAI_TEMPERATURE.
+    _t_raw = os.environ.get("OPENAI_TEMPERATURE")
+    _gen_kw: dict = {"max_output_tokens": 8192}
+    if _t_raw is not None and _t_raw.strip() != "":
+        _gen_kw["temperature"] = float(_t_raw)
+    else:
+        _gen_kw["temperature"] = 0.0
     root_agent = Agent(
         name=agent_config["name"],
         model=get_litellm_model(),
         description=agent_config["description"],
         instruction=agent_config["instructions"],
         tools=[],
-        generate_content_config=GenerateContentConfig(max_output_tokens=8192),
+        generate_content_config=GenerateContentConfig(**_gen_kw),
     )
     executor = PurpleExecutor(agent=root_agent)
 
@@ -228,13 +235,13 @@ def main() -> None:
             "dry_run": args.dry_run,
         }
         if args.approx_score and not args.dry_run and answer is not None:
-            s = approximate_local_score(
-                task.row.get("eval_func"),
-                answer,
-                task.ground_truth or "",
+            row.update(
+                approximate_local_metrics(
+                    task.row.get("eval_func"),
+                    answer,
+                    task.ground_truth or "",
+                )
             )
-            if s is not None:
-                row["approx_score"] = round(s, 4)
         results.append(row)
         if not args.dry_run:
             logger.info(

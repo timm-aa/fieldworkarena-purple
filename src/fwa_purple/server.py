@@ -49,14 +49,16 @@ def main() -> None:
         os.getenv("OPENAI_MODEL", "gpt-5.4"),
     )
 
+    _gen_kw: dict = {"max_output_tokens": 8192}
+    if os.environ.get("OPENAI_TEMPERATURE", "").strip() != "":
+        _gen_kw["temperature"] = float(os.environ["OPENAI_TEMPERATURE"])
     root_agent = Agent(
         name=agent_config["name"],
         model=model,
         description=agent_config["description"],
         instruction=agent_config["instructions"],
         tools=[],
-        # Avoid forcing temperature=0 (can hurt quality / add variance); keep room for long JSON.
-        generate_content_config=GenerateContentConfig(max_output_tokens=8192),
+        generate_content_config=GenerateContentConfig(**_gen_kw),
     )
 
     skill = AgentSkill(

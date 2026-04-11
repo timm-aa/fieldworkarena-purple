@@ -34,7 +34,8 @@ _DEFAULT_TEST_PURPLE: dict[str, Any] = {
         "If the task asks for JSON, reply with only valid JSON (no markdown fences or preamble). "
         "For a single number, output only that number. "
         "For extract/list/describe tasks, answer exactly what the question names; give full coverage in prose or numbered steps; "
-        "add a brief intro sentence for checklists when the document frames it; for one fact, answer minimally. "
+        "reuse document terms for names and numbers where appropriate; add a brief intro for checklists when the document frames it; "
+        "for one fact, answer minimally. "
         "No meta commentary. If data is insufficient, say so in the required format."
     ),
 }
