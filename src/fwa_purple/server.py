@@ -45,7 +45,7 @@ def main() -> None:
     model = get_litellm_model()
     logger.info(
         "Using OpenAI model: %s (override with OPENAI_MODEL)",
-        os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+        os.getenv("OPENAI_MODEL", "gpt-5.4"),
     )
 
     root_agent = Agent(

@@ -7,7 +7,7 @@ A2A-сервер (**purple**) для бенчмарка [FieldWorkArena](https:/
 - Python **3.11+**
 - [uv](https://docs.astral.sh/uv/) (рекомендуется) или другой установщик по PEP 517
 - **`OPENAI_API_KEY`** — обязателен для вызовов LiteLLM внутри purple-агента
-- По желанию: **`OPENAI_MODEL`** — по умолчанию **`gpt-4o-mini`** (можно задать, например, `gpt-4o`)
+- По желанию: **`OPENAI_MODEL`** — по умолчанию **`gpt-5.4`** (можно задать, например, `gpt-5.4-mini` или `gpt-4o`)
 
 ## Локальный запуск
 
@@ -15,7 +15,7 @@ A2A-сервер (**purple**) для бенчмарка [FieldWorkArena](https:/
 cd fieldworkarena-purple
 uv sync
 export OPENAI_API_KEY=sk-...
-# по желанию: export OPENAI_MODEL=gpt-4o-mini
+# по желанию: export OPENAI_MODEL=gpt-5.4
 uv run fwa-purple --host 127.0.0.1 --port 9019
 ```
 
@@ -29,7 +29,7 @@ uv run fwa-purple --host 127.0.0.1 --port 9019
 docker build -t fwa-purple .
 docker run --rm -p 9009:9009 \
   -e OPENAI_API_KEY=sk-... \
-  -e OPENAI_MODEL=gpt-4o-mini \
+  -e OPENAI_MODEL=gpt-5.4 \
   fwa-purple --host 0.0.0.0 --port 9009
 ```
 

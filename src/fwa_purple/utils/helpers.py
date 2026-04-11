@@ -9,11 +9,11 @@ import yaml
 def get_litellm_model(llm_name: str = "openai", model_name: str | None = None) -> LiteLlm:
     """LiteLLM model for the purple agent.
 
-    Uses ``OPENAI_MODEL`` (default ``gpt-4o-mini``) when ``model_name`` is omitted.
-    Set e.g. ``OPENAI_MODEL=gpt-4o`` to switch models without code changes.
+    Uses ``OPENAI_MODEL`` (default ``gpt-5.4``) when ``model_name`` is omitted.
+    Set e.g. ``OPENAI_MODEL=gpt-5.4-mini`` to switch models without code changes.
     """
     try:
-        resolved_name = model_name or os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+        resolved_name = model_name or os.getenv("OPENAI_MODEL", "gpt-5.4")
         api_key = os.getenv("OPENAI_API_KEY", "")
         if llm_name == "openai":
             llm = "openai/" + resolved_name
