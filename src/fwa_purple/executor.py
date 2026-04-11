@@ -149,9 +149,22 @@ class PurpleExecutor(AgentExecutor):
 
 
 def convert_a2a_parts_to_agent_input(parts: list[Part]) -> list[types.Part]:
-    """Convert A2A Part list to Google genai agent input parts."""
-    result: list[types.Part] = []
+    """Convert A2A Part list to Google genai agent input parts.
+
+    File/media parts are placed **before** text parts so the task instruction is
+    last in the multimodal message (better grounding for vision-language models).
+    """
+    file_parts: list[Part] = []
+    text_parts: list[Part] = []
     for part in parts:
+        unwrapped = part.root
+        if isinstance(unwrapped, TextPart):
+            text_parts.append(part)
+        else:
+            file_parts.append(part)
+    ordered = file_parts + text_parts
+    result: list[types.Part] = []
+    for part in ordered:
         converted = convert_a2a_part_to_agent_input(part)
         if isinstance(converted, list):
             result.extend(converted)
@@ -212,7 +225,7 @@ def convert_a2a_part_to_agent_input(part: Part) -> types.Part | list[types.Part]
                         logger.info("Converted image mode to RGB")
 
                     with io.BytesIO() as buffer:
-                        image.save(buffer, format="JPEG")
+                        image.save(buffer, format="JPEG", quality=92, subsampling=0, optimize=True)
                         jpeg_bytes = buffer.getvalue()
 
                     return types.Part(
@@ -273,7 +286,7 @@ def convert_a2a_part_to_agent_input(part: Part) -> types.Part | list[types.Part]
 
 
 def process_video_to_parts(
-    video_data: bytes | str, file_name: str, seconds_per_frame: int = 1
+    video_data: bytes | str, file_name: str, seconds_per_frame: float = 1.0
 ) -> list[types.Part]:
     """Extract frames from video and return genai parts (text + images)."""
     if isinstance(video_data, str):
@@ -322,18 +335,23 @@ def process_video_to_parts(
 
 
 def extract_video_frames(
-    video_path: str, seconds_per_frame: int = 1, max_frames: int = 30
+    video_path: str, seconds_per_frame: float = 1.0, max_frames: int = 60
 ) -> tuple[list[bytes], float]:
     """Extract JPEG frames from video file."""
     frames: list[bytes] = []
     video = cv2.VideoCapture(video_path)
     total_frames = int(video.get(cv2.CAP_PROP_FRAME_COUNT))
-    fps = video.get(cv2.CAP_PROP_FPS)
+    fps = float(video.get(cv2.CAP_PROP_FPS) or 0.0)
 
-    frames_to_skip = int(fps * seconds_per_frame)
+    duration_sec = total_frames / fps if fps > 0 else 0.0
+    spf = float(seconds_per_frame)
+    if 0 < duration_sec <= 90:
+        spf = min(spf, 0.5)
+
+    frames_to_skip = max(1, int(fps * spf)) if fps > 0 else 1
     curr_frame = 0
 
-    if frames_to_skip < total_frames / max(max_frames - 1, 1):
+    if fps > 0 and frames_to_skip < total_frames / max(max_frames - 1, 1):
         frames_to_skip = int(total_frames / max(max_frames - 1, 1))
 
     while curr_frame < total_frames and len(frames) < max_frames:
@@ -346,7 +364,7 @@ def extract_video_frames(
         frames.append(frame_bytes)
         curr_frame += frames_to_skip
 
-    actual_seconds_per_frame = frames_to_skip / fps if fps > 0 else float(seconds_per_frame)
+    actual_seconds_per_frame = frames_to_skip / fps if fps > 0 else float(spf)
     video.release()
 
     return frames, actual_seconds_per_frame
@@ -380,7 +398,7 @@ def frame_to_jpeg_bytes(frame: np.ndarray) -> bytes:
         image = image.convert("RGB")
 
     with io.BytesIO() as buffer:
-        image.save(buffer, format="JPEG")
+        image.save(buffer, format="JPEG", quality=92, subsampling=0, optimize=True)
         return buffer.getvalue()
 
 

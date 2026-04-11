@@ -17,6 +17,7 @@ from a2a.server.request_handlers import DefaultRequestHandler
 from a2a.server.tasks import InMemoryTaskStore
 from a2a.types import AgentCapabilities, AgentCard, AgentSkill
 from google.adk.agents import Agent
+from google.genai.types import GenerateContentConfig
 
 from fwa_purple.executor import PurpleExecutor
 from fwa_purple.utils.helpers import get_litellm_model, load_yaml_config
@@ -54,6 +55,11 @@ def main() -> None:
         description=agent_config["description"],
         instruction=agent_config["instructions"],
         tools=[],
+        generate_content_config=GenerateContentConfig(
+            temperature=0.0,
+            top_p=0.95,
+            max_output_tokens=8192,
+        ),
     )
 
     skill = AgentSkill(
