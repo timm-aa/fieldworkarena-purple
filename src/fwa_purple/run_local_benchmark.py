@@ -3,7 +3,7 @@
 Examples::
 
     uv run fwa-local-benchmark --target factory --limit 1 --dry-run
-    uv run fwa-local-benchmark --target factory --output-jsonl /tmp/out.jsonl
+    uv run fwa-local-benchmark --target factory --output-jsonl /tmp/out.jsonl --approx-score
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ from fwa_purple.benchmark_local import (
     load_task,
 )
 from fwa_purple.executor import PurpleExecutor, convert_a2a_parts_to_agent_input
+from fwa_purple.local_eval import approximate_local_score
 from fwa_purple.utils.helpers import get_litellm_model, load_yaml_config
 
 logging.basicConfig(
@@ -137,6 +138,11 @@ def main() -> None:
         help="Append one JSON line per task",
     )
     parser.add_argument(
+        "--approx-score",
+        action="store_true",
+        help="Add approx_score (offline heuristic; not the official benchmark metric)",
+    )
+    parser.add_argument(
         "--hf-token",
         type=str,
         default=None,
@@ -221,6 +227,14 @@ def main() -> None:
             "model_answer": answer if not args.dry_run else None,
             "dry_run": args.dry_run,
         }
+        if args.approx_score and not args.dry_run and answer is not None:
+            s = approximate_local_score(
+                task.row.get("eval_func"),
+                answer,
+                task.ground_truth or "",
+            )
+            if s is not None:
+                row["approx_score"] = round(s, 4)
         results.append(row)
         if not args.dry_run:
             logger.info(

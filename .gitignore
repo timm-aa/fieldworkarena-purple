@@ -9,3 +9,7 @@ build/
 !.env.example
 .DS_Store
 uv.lock
+
+# Local FieldWorkArena benchmark: HF/task JSON cache and run logs (never commit)
+.cache/
+fwa_benchmark_last_run.jsonl
