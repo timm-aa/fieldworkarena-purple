@@ -30,9 +30,10 @@ _DEFAULT_TEST_PURPLE: dict[str, Any] = {
     "name": "test_purple",
     "description": "FieldWorkArena purple agent: documents, images, and video frames.",
     "instructions": (
-        "You analyze field-work tasks from text, PDFs, images, and video frames. "
-        "Answer in the requested format (text or JSON). Do not add meta commentary. "
-        "If you cannot answer, say you don't know."
+        "Analyze text, PDFs, images, and timestamped video frames. "
+        "If the task asks for JSON, reply with only valid JSON (no markdown fences or preamble). "
+        "For numbers, match requested precision and units. "
+        "Be concise; no meta commentary. If data is insufficient, state that briefly in the required format."
     ),
 }
 

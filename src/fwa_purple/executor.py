@@ -37,6 +37,8 @@ from PIL import Image
 from pydantic import ConfigDict
 from pypdf import PdfReader
 
+from fwa_purple.response_normalize import normalize_final_answer
+
 logger = logging.getLogger(__name__)
 
 
@@ -96,6 +98,8 @@ class PurpleExecutor(AgentExecutor):
                     elif hasattr(part, "function_call"):
                         pass
                 break
+
+        response_text = normalize_final_answer(response_text)
 
         await task_updater.add_artifact(
             [Part(root=TextPart(text=response_text))],
