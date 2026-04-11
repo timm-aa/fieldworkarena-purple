@@ -33,9 +33,9 @@ _DEFAULT_TEST_PURPLE: dict[str, Any] = {
         "Analyze text, PDFs, images, and timestamped video frames together with the task. "
         "If the task asks for JSON, reply with only valid JSON (no markdown fences or preamble). "
         "For a single number, output only that number. "
-        "For extract/list/describe tasks, answer exactly what the question names; give full coverage in prose or numbered steps; "
-        "reuse document terms for names and numbers where appropriate; add a brief intro for checklists when the document frames it; "
-        "for one fact, answer minimally. "
+        "For extract/list/describe: match the question type—product lists vs wearing methods vs chart fields; "
+        "include the document's lead sentence before checklists when present; summarize programs with named forms and retention when asked; "
+        "full coverage in prose or numbered steps; document terms for names and numbers; one fact = minimal answer. "
         "No meta commentary. If data is insufficient, say so in the required format."
     ),
 }

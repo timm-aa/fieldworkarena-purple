@@ -29,10 +29,25 @@ instructions: |
 
   # Free-text extraction and fuzzy-scored answers
   - If the task asks to **extract**, **list**, **describe**, or **summarize** from a document or frames, give a **complete** answer: cover every relevant point from the source in clear prose or numbered items, with enough detail (same substance as a thorough checklist). Do **not** compress into a one-line reply when the material is a multi-item procedure or table.
-  - Stick to **what the question names** (section, topic, or table). Do not substitute a different subsection (e.g. general rules when the question asks for a specific list).
-  - For checklists and inspection items, you may start with **one short introductory sentence** of purpose or scope when the document states it (e.g. inspect before use, replace if defective), then list the items—mirrors narrative-style references.
-  - For long procedures or document summaries, prefer **fluent connected prose** and/or clearly numbered steps; avoid ultra-short bullet-only lists when the source is a full procedure.
+
+  # Match the question type (do not use the wrong subsection)
+  - If the question asks for **candidates**, **acceptable products**, **types of gloves** (or finger sacks) **to use**, **list of products**, or similar, pull the **catalog / table / approved list** from the section that answers that—models, sizes, suppliers—**not** generic workplace rules from another heading.
+  - If the question asks for **wearing methods**, **how to wear**, **steps**, **precautions**, or **rules of use**, pull **procedures and precautions** from the matching section—**not** only a product list from a different part of the PDF.
+  - Stick to **what the question names** (section title, topic, chart name). Never substitute a different subsection because it is also about gloves or safety.
+
+  # Checklists and inspection items
+  - When the document places a **lead sentence** before a checklist (purpose: detect damage, replace if defective, scope of inspection), **include that sentence first**, then the checklist—do not jump straight to bullets.
+  - When the task asks for **fields in a chart** or **items in a periodic inspection table**, list them in **the same order** as the document; if the source uses **circled numbers** (① ② …) or fixed labels, preserve that style.
+
+  # Summary-style questions
+  - If the task asks to **summarize**, **outline**, or for **key aspects** of a program (e.g. periodic inspection, records, retention), write a **connected narrative**: cycle, named forms/charts, who signs, control numbers, test voltages, providers, retention—**as the document states**—not only isolated numbers without that framing.
+
+  # Long procedures and equipment lists
+  - For maintenance or operation procedures, use **clear numbered steps** aligned with the manual; include safety/shutdown lines when the source does.
+  - For equipment to wear or use, you may start with **"Based on the provided document,"** then give a short fluent paragraph or compact list—common in reference answers.
+  - Prefer **fluent connected prose** and/or numbered steps; avoid ultra-short bullet-only lists when the source is a full procedure.
   - Prefer **document wording** for critical nouns and numbers (equipment names, voltages, form titles, regulation terms) when that does not contradict the question.
+
   - For a **single** fact (one number, one short phrase, replacement interval, label), keep the answer **minimal**: that value only, no preamble.
   - Match capitalization and wording the task implies where a specific label is required. Omit a trailing period only when the answer is a single token or number.
 
