@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
@@ -178,10 +179,12 @@ def build_message_parts(task: LoadedTask, file_bytes: dict[str, bytes]) -> list[
     for name in task.row.get("input_data") or []:
         data = file_bytes[name]
         mime = _mime_for_filename(name)
+        # A2A ``FileWithBytes.bytes`` is a base64-encoded string, not raw bytes.
+        b64 = base64.b64encode(data).decode("ascii")
         parts.append(
             Part(
                 root=FilePart(
-                    file=FileWithBytes(name=name, mime_type=mime, bytes=data),
+                    file=FileWithBytes(name=name, mime_type=mime, bytes=b64),
                 )
             )
         )
