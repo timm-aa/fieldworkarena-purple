@@ -55,11 +55,8 @@ def main() -> None:
         description=agent_config["description"],
         instruction=agent_config["instructions"],
         tools=[],
-        generate_content_config=GenerateContentConfig(
-            temperature=0.0,
-            top_p=0.95,
-            max_output_tokens=8192,
-        ),
+        # Avoid forcing temperature=0 (can hurt quality / add variance); keep room for long JSON.
+        generate_content_config=GenerateContentConfig(max_output_tokens=8192),
     )
 
     skill = AgentSkill(

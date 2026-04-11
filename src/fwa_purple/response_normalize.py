@@ -46,33 +46,37 @@ def _extract_balanced_json(text: str) -> str | None:
 
 
 def normalize_final_answer(text: str) -> str:
-    """Strip noise and normalize JSON for evaluators that use ``json_match``.
+    """Strip markdown fences or preamble; avoid rewriting JSON the model already got right.
 
-    - Strips markdown ```json ... ``` wrappers.
-    - If the reply still has leading prose, extracts the first balanced JSON object/array.
-    - Parses and re-serializes JSON (compact, UTF-8, key order preserved) when valid.
+    Some benchmarks compare strings or are sensitive to spacing / key formatting. We only
+    ``json.dumps`` when we had to unwrap fences or cut JSON out of surrounding prose.
     """
     if not text:
         return text
     out = text.strip()
+    fixed = False
 
     if "```" in out:
         for m in re.finditer(r"```(?:json)?\s*([\s\S]*?)\s*```", out):
             inner = m.group(1).strip()
             if inner.startswith("{") or inner.startswith("["):
                 out = inner
+                fixed = True
                 break
 
     if not (out.startswith("{") or out.startswith("[")):
         extracted = _extract_balanced_json(out)
         if extracted:
             out = extracted
+            fixed = True
 
     if out.startswith("{") or out.startswith("["):
         try:
             parsed = json.loads(out)
-            return json.dumps(parsed, ensure_ascii=False, separators=(",", ":"))
         except json.JSONDecodeError:
-            pass
+            return out
+        if fixed:
+            return json.dumps(parsed, ensure_ascii=False, separators=(",", ":"))
+        return out
 
     return out

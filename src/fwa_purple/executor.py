@@ -149,22 +149,9 @@ class PurpleExecutor(AgentExecutor):
 
 
 def convert_a2a_parts_to_agent_input(parts: list[Part]) -> list[types.Part]:
-    """Convert A2A Part list to Google genai agent input parts.
-
-    File/media parts are placed **before** text parts so the task instruction is
-    last in the multimodal message (better grounding for vision-language models).
-    """
-    file_parts: list[Part] = []
-    text_parts: list[Part] = []
-    for part in parts:
-        unwrapped = part.root
-        if isinstance(unwrapped, TextPart):
-            text_parts.append(part)
-        else:
-            file_parts.append(part)
-    ordered = file_parts + text_parts
+    """Convert A2A Part list to Google genai agent input parts (benchmark message order)."""
     result: list[types.Part] = []
-    for part in ordered:
+    for part in parts:
         converted = convert_a2a_part_to_agent_input(part)
         if isinstance(converted, list):
             result.extend(converted)
@@ -335,7 +322,7 @@ def process_video_to_parts(
 
 
 def extract_video_frames(
-    video_path: str, seconds_per_frame: float = 1.0, max_frames: int = 60
+    video_path: str, seconds_per_frame: float = 1.0, max_frames: int = 36
 ) -> tuple[list[bytes], float]:
     """Extract JPEG frames from video file."""
     frames: list[bytes] = []
@@ -343,11 +330,7 @@ def extract_video_frames(
     total_frames = int(video.get(cv2.CAP_PROP_FRAME_COUNT))
     fps = float(video.get(cv2.CAP_PROP_FPS) or 0.0)
 
-    duration_sec = total_frames / fps if fps > 0 else 0.0
     spf = float(seconds_per_frame)
-    if 0 < duration_sec <= 90:
-        spf = min(spf, 0.5)
-
     frames_to_skip = max(1, int(fps * spf)) if fps > 0 else 1
     curr_frame = 0
 
@@ -364,7 +347,7 @@ def extract_video_frames(
         frames.append(frame_bytes)
         curr_frame += frames_to_skip
 
-    actual_seconds_per_frame = frames_to_skip / fps if fps > 0 else float(spf)
+    actual_seconds_per_frame = frames_to_skip / fps if fps > 0 else float(seconds_per_frame)
     video.release()
 
     return frames, actual_seconds_per_frame
